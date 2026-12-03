@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="清掃報告書">
+<meta name="theme-color" content="#0d6b5e">
+<title>定期清掃報告書</title>
+<style>
+/* 一画面で上から順に入れるフォーム。大きい文字・大きいボタン。CKタスクと同じ暗証番号で開く */
+:root{--bg:#f3f6f5;--card:#fff;--ink:#1d2a2c;--sub:#5b6b6e;--line:#d3dcda;--accent:#0d6b5e;--accent-ink:#fff;--accent-soft:#dff0ec;--warn:#a35a00;--warn-soft:#fdeed6;--ok:#1b7a3d;--ok-soft:#dcf2e3;--err:#b3261e;
+  --font:"Hiragino Sans","Yu Gothic","Noto Sans JP","Meiryo",sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#101617;--card:#182122;--ink:#e6eeee;--sub:#9db0b2;--line:#2c3a3c;--accent:#3fb7a3;--accent-ink:#062521;--accent-soft:#1c3a36;--warn:#f0b25a;--warn-soft:#3a2c14;--ok:#6fd08c;--ok-soft:#173222;--err:#ff8a80;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.6}
+body{padding:0 16px calc(80px + env(safe-area-inset-bottom))}
+main{max-width:720px;margin:0 auto}
+header{padding:calc(16px + env(safe-area-inset-top)) 0 4px}
+h1{font-size:22px;margin:0}
+header p{margin:2px 0 0;color:var(--sub);font-size:14px}
+nav{display:flex;gap:8px;margin:12px 0 14px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+nav button{flex:1;padding:12px 6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:inherit;font-weight:700;cursor:pointer}
+nav button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.t{display:block;font-weight:700;margin:0 0 6px}
+.hint{color:var(--sub);font-size:14px;margin:0 0 8px}
+select,input[type=date],input[type=text],input[type=number],textarea{width:100%;padding:12px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px}
+textarea{min-height:170px;resize:vertical}
+textarea.short{min-height:90px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1 1 140px;min-width:0}
+.staff{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.staff label{display:flex;align-items:center;gap:8px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;font-weight:500}
+.staff input{width:22px;height:22px;accent-color:var(--accent)}
+.staff label:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:14px 18px;border-radius:12px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.big{width:100%;font-size:19px;padding:18px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:10px}
+.ph{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--bg)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph .n{position:absolute;left:4px;top:4px;background:rgba(0,0,0,.65);color:#fff;border-radius:6px;padding:0 7px;font-size:13px}
+.ph .x{position:absolute;right:4px;top:4px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:18px;line-height:1;cursor:pointer}
+.ph .bar{position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(0,0,0,.25)}
+.ph .bar i{display:block;height:100%;width:0;background:var(--accent)}
+.ph.done .bar i{width:100%;background:var(--ok)}
+.ph.fail{outline:3px solid var(--err)}
+.msg{padding:12px 14px;border-radius:10px;margin:10px 0;font-size:15px}
+.msg.err{background:var(--warn-soft);color:var(--err)}
+.msg.ok{background:var(--ok-soft);color:var(--ok);font-weight:700}
+.msg.info{background:var(--accent-soft)}
+.req .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.req .name{font-weight:700}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
+.pill.wait{background:var(--warn-soft);color:var(--warn)}
+.pill.done{background:var(--ok-soft);color:var(--ok)}
+.meta{color:var(--sub);font-size:14px}
+.empty{color:var(--sub);text-align:center;padding:24px 0}
+.hidden{display:none}
+.pin{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.pin form{background:var(--card);border-radius:16px;padding:22px;max-width:340px;width:100%;display:flex;flex-direction:column;gap:12px}
+.pin input{font-size:1.5rem;padding:10px;letter-spacing:.3em;text-align:center}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>定期清掃報告書</h1>
+    <p>株式会社クリーンK　写真を入れて送ると、報告書をClaudeが作ります（CKタスクと同じ暗証番号）</p>
+  </header>
+  <nav id="tabs" role="tablist">
+    <button type="button" role="tab" data-tab="new" aria-selected="true">報告書を作る</button>
+    <button type="button" role="tab" data-tab="list" aria-selected="false">依頼の状況</button>
+  </nav>
+  <div id="status"></div>
+  <section id="view"></section>
+</main>
+
+<script>
+(function(){
+"use strict";
+/* ===== 物件リスト（直接契約で定期清掃をしている物件）。足すときはここに1行ふやす ===== */
+var PROPS=[
+ {n:"パークタウンM",a:"岐阜市吹上町1-17"},
+ {n:"東海三田洞ハイツ",a:"岐阜県岐阜市三田洞東1丁目11-8"},
+ {n:"中田アパート",a:"岐阜県岐阜市雪見町1丁目20"},
+ {n:"鶉ビル",a:"岐阜県岐阜市西鶉2丁目19-3"},
+ {n:"DOEL TAKADA",a:"岐阜県岐阜市高田1丁目26-8"},
+ {n:"SHINKO A・B",a:"岐阜県本巣郡北方町天狗堂1丁目31"},
+ {n:"メゾンミフク",a:"岐阜市下竹町21"},
+ {n:"グリーンハウスB",a:"本巣郡北方町柱本南2丁目99"},
+ {n:"タウニィ大塚",a:"岐阜市萱場4-44"},
+ {n:"第二ヴィラあさの",a:"岐阜県岐阜市西荘1丁目13-15"},
+ {n:"NEXUS TSUJI",a:"岐阜市宇佐2-7-18"},
+ {n:"KT FLAT",a:"岐阜市宇佐2-6-10"},
+ {n:"リバーサイドSUWA A・B・C",a:"岐阜市下西郷4-81-1〜3"},
+ {n:"ハイカムールSUWA A・B・C",a:"岐阜市下西郷3-10-1"},
+ {n:"カーサレクエルドC",a:"瑞穂市穂積3058-39"},
+ {n:"清流とそよ風のルヴァンⅠ・Ⅱ",a:"岐阜県瑞穂市穂積1039"},
+ {n:"コーポABC",a:""},
+ {n:"伊藤ビル",a:"岐阜市加納本町6丁目31-3"},
+ {n:"パルディア羽島",a:"羽島市福寿町間島9丁目29"}
+];
+/* まだ前回の報告がない物件に入れる基本の作業内容（契約書・前回の報告書から） */
+var BASE_WORK={
+ "パークタウンM":"【廊下・階段・エントランス】エントランス、通路4〜8階、階段1〜8階 掃き掃除\n【エレベーター】床・壁清掃\n【天井】クモの巣取り\n【各戸ドア・ドアフォン・窓のサン・室外機上・PS等】水拭き\n【ゴミ集積所】掃き掃除\n【草取り】駐車場・建物まわり",
+ "東海三田洞ハイツ":"【階段】南棟・北棟の階段 掃き掃除\n【天井】クモの巣取り\n【各戸ドア・PS等】ドア・PS・手すり・ドアフォン等の水拭き\n【ゴミ箱・集積所】水拭き・洗い\n【駐輪場】掃き掃除\n【駐車場】ゴミ・落ち葉拾い",
+ "中田アパート":"【エントランス・廊下・階段】通路清掃（掃き掃除）\n【床・壁】黒ずみ・シミ等の洗浄\n【天井】クモの巣取り、蜂の巣・鳥の巣の残骸撤去\n【各戸ドア・ドアフォン・窓のサン・室外機上・ガス給湯器・メーター類等】水拭き\n【ゴミ置場】カラスよけネット整理、周辺ごみ回収・掃き掃除\n【草取り】駐車場・建物まわり・植栽\n【消火器・掲示物】ほこり払い、汚れ拭き"
+};
+var STAFF=["浅井","栗田","冨田","姫野","吉田","森","宮脇"];
+var OTHER="__other";
+
+var tab="new", tasks=[], loaded=false, busy=false, photos=[], seq=0, form=null, msgState=null;
+var ME=""; try{ME=localStorage.getItem("ckme")||""}catch(_){}
+
+/* ===== サーバー（CKタスクと同じ） ===== */
+var EXEC_URL="https:/"+"/script.google.com/macros/s/AKfycbxnYfcT0-ejla-Sgj9H_yAY_fKA2nqll2akV5A6NnCGhBSz3J2AYpY1JY-CYCoqa6xFbQ/exec";
+function getPin(){try{return localStorage.getItem("ckpin")||window.__pin||""}catch(_){return window.__pin||""}}
+function setPin(p){window.__pin=p;try{if(p)localStorage.setItem("ckpin",p);else localStorage.removeItem("ckpin")}catch(_){}}
+function api(fn){
+  var args=[].slice.call(arguments,1);
+  return fetch(EXEC_URL,{method:"POST",credentials:"omit",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({pin:getPin(),who:ME||"",fn:fn,args:args})})
+   .then(function(r){return r.json()})
+   .then(function(j){if(j.ok)return j.data;throw new Error(j.error||"ERR")},function(){throw new Error("通信できませんでした。電波のよい所でもう一度お試しください")});
+}
+function askPin(msg){
+  return new Promise(function(ok){
+    var d=document.createElement("div");d.className="pin";
+    var f=document.createElement("form");
+    var b=document.createElement("b");b.textContent="暗証番号";
+    var s=document.createElement("span");s.textContent=msg||"CKタスクと同じ暗証番号を入れてください（この端末では最初の1回だけ）";
+    var i=document.createElement("input");i.type="password";i.setAttribute("inputmode","numeric");i.autocomplete="off";i.setAttribute("aria-label","暗証番号");
+    var g=document.createElement("button");g.className="btn";g.textContent="開く";
+    [b,s,i,g].forEach(function(x){f.appendChild(x)});d.appendChild(f);document.body.appendChild(d);
+    setTimeout(function(){i.focus()},50);
+    f.addEventListener("submit",function(e){e.preventDefault();var v=i.value.trim();if(!v)return;setPin(v);d.remove();ok(v)});
+  });
+}
+
+/* ===== 小道具 ===== */
+function h(tag,attrs,kids){
+  var e=document.createElement(tag);
+  if(attrs)Object.keys(attrs).forEach(function(k){var v=attrs[k];
+    if(k==="class")e.className=v;else if(k==="text")e.textContent=v;
+    else if(k.slice(0,2)==="on")e.addEventListener(k.slice(2),v);
+    else if(v===true)e.setAttribute(k,"");else if(v!==false&&v!=null)e.setAttribute(k,v)});
+  (kids||[]).forEach(function(c){if(c==null)return;e.appendChild(typeof c==="string"?document.createTextNode(c):c)});
+  return e;
+}
+function pad(n){return (n<10?"0":"")+n}
+function todayStr(){var d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function monthOptions(){
+  var out=[],d=new Date();
+  for(var i=-1;i<4;i++){var x=new Date(d.getFullYear(),d.getMonth()-i,1);out.push({v:x.getFullYear()+"-"+pad(x.getMonth()+1),t:x.getFullYear()+"年"+(x.getMonth()+1)+"月分"})}
+  return out;
+}
+function newForm(){return {prop:"",otherName:"",otherAddr:"",month:todayStr().slice(0,7),monthTouched:false,date:todayStr(),staff:[],other:"",leader:"",count:"",countTouched:false,work:"",workFor:"",notes:""}}
+function setMsg(kind,text){msgState=text?{kind:kind,text:text}:null;renderStatus()}
+function renderStatus(){var s=document.getElementById("status");s.textContent="";if(msgState)s.appendChild(h("div",{class:"msg "+msgState.kind,text:msgState.text}))}
+function propInfo(){
+  if(!form)return null;
+  if(form.prop===OTHER)return form.otherName.trim()?{n:form.otherName.trim(),a:form.otherAddr.trim()}:null;
+  for(var i=0;i<PROPS.length;i++)if(PROPS[i].n===form.prop)return PROPS[i];
+  return null;
+}
+/* 前回の内容：CKタスクにある同じ物件の最新の報告（作業内容・担当） */
+function previous(name){
+  var list=tasks.filter(function(t){var r=t.report||{};return r.work&&(t.property===name||String(t.title||"").indexOf(name)>=0)&&/清掃/.test(t.title||"")});
+  list.sort(function(a,b){return (b.updatedAt||0)-(a.updatedAt||0)});
+  return list[0]||null;
+}
+function applyProperty(){
+  var p=propInfo();if(!p)return;
+  var prev=previous(p.n);
+  if(prev){
+    form.work=prev.report.work;
+    var names=(prev.report.staffNames||prev.assignees||[]).filter(function(n){return STAFF.indexOf(n)>=0});
+    form.staff=names.slice();form.leader=(prev.report.leader&&names.indexOf(prev.report.leader)>=0)?prev.report.leader:(names[0]||"");
+    form.prevNote="前回（"+(prev.title||"")+"）と同じ内容が入っています。変えるところだけ直してください。";
+  }else if(BASE_WORK[p.n]){
+    form.work=BASE_WORK[p.n];form.prevNote="前回の報告がまだないので、契約書・前回の報告書の内容から入れています。必要なら直してください。";
+  }else{
+    form.work="";form.prevNote="この物件はまだ作業内容がありません。今回だけ書いてください。次回からは自動で入ります。";
+  }
+  form.workFor=p.n;form.countTouched=false;form.count=form.staff.length?String(form.staff.length):"";
+}
+
+/* ===== 画面：報告書を作る ===== */
+function viewNew(){
+  var v=document.getElementById("view");v.textContent="";
+  if(!form)form=newForm();
+  var p=propInfo();
+
+  var sel=h("select",{id:"f-prop"},[h("option",{value:"",text:"物件を選んでください"})]);
+  PROPS.forEach(function(x){var o=h("option",{value:x.n,text:x.n});if(x.n===form.prop)o.selected=true;sel.appendChild(o)});
+  var oo=h("option",{value:OTHER,text:"（リストにない物件）"});if(form.prop===OTHER)oo.selected=true;sel.appendChild(oo);
+  sel.addEventListener("change",function(){form.prop=sel.value;if(sel.value&&sel.value!==OTHER)applyProperty();else if(!sel.value){form.work="";form.prevNote=""}viewNew()});
+  var propKids=[h("label",{class:"t",for:"f-prop",text:"1. 物件"}),sel];
+  if(form.prop===OTHER){
+    var on=h("input",{type:"text",id:"f-oname",placeholder:"物件名",value:form.otherName,style:"margin-top:8px"});
+    var oa=h("input",{type:"text",id:"f-oaddr",placeholder:"所在地（わかれば）",value:form.otherAddr,style:"margin-top:8px"});
+    on.addEventListener("input",function(){form.otherName=on.value});
+    on.addEventListener("change",function(){if(!form.work)applyProperty();viewNew()});
+    oa.addEventListener("input",function(){form.otherAddr=oa.value});
+    propKids.push(on,oa);
+  }
+  if(p&&p.a)propKids.push(h("p",{class:"hint",style:"margin-top:8px",text:"所在地："+p.a}));
+  v.appendChild(h("div",{class:"card"},propKids));
+
+  var msel=h("select",{id:"f-month"});
+  monthOptions().forEach(function(o){var op=h("option",{value:o.v,text:o.t});if(o.v===form.month)op.selected=true;msel.appendChild(op)});
+  msel.addEventListener("change",function(){form.month=msel.value;form.monthTouched=true});
+  var dinp=h("input",{type:"date",id:"f-date",value:form.date});
+  dinp.addEventListener("change",function(){
+    form.date=dinp.value;
+    if(dinp.value&&!form.monthTouched){var m=dinp.value.slice(0,7);if(monthOptions().some(function(o){return o.v===m})){form.month=m;msel.value=m}}
+  });
+  v.appendChild(h("div",{class:"card"},[h("div",{class:"row"},[
+    h("div",null,[h("label",{class:"t",for:"f-month",text:"2. 何月分"}),msel]),
+    h("div",null,[h("label",{class:"t",for:"f-date",text:"3. 清掃日"}),dinp])])]));
+
+  var grid=h("div",{class:"staff",role:"group","aria-label":"担当"});
+  var leaderSel=h("select",{id:"f-leader"}),countInp=h("input",{type:"number",id:"f-count",min:"1",max:"20",inputmode:"numeric"});
+  var other=h("input",{type:"text",id:"f-other",placeholder:"例：野田（リストにいない人）",value:form.other});
+  function otherCount(){return form.other.split(/[、,，\s]+/).filter(Boolean).length}
+  function recount(){if(!form.countTouched){var n=form.staff.length+otherCount();form.count=n?String(n):"";countInp.value=form.count}}
+  function syncLeader(){
+    leaderSel.textContent="";
+    if(!form.staff.length)leaderSel.appendChild(h("option",{value:"",text:"担当をチェックしてください"}));
+    form.staff.forEach(function(n){var o=h("option",{value:n,text:n});if(n===form.leader)o.selected=true;leaderSel.appendChild(o)});
+    countInp.value=form.count;
+  }
+  STAFF.forEach(function(n){
+    var cb=h("input",{type:"checkbox",value:n});cb.checked=form.staff.indexOf(n)>=0;
+    cb.addEventListener("change",function(){
+      var i=form.staff.indexOf(n);
+      if(cb.checked&&i<0)form.staff.push(n);
+      if(!cb.checked&&i>=0)form.staff.splice(i,1);
+      if(form.staff.indexOf(form.leader)<0)form.leader=form.staff[0]||"";
+      recount();syncLeader();
+    });
+    grid.appendChild(h("label",null,[cb,n]));
+  });
+  other.addEventListener("input",function(){form.other=other.value;recount()});
+  countInp.addEventListener("input",function(){form.count=countInp.value;form.countTouched=true});
+  leaderSel.addEventListener("change",function(){form.leader=leaderSel.value});
+  syncLeader();
+  v.appendChild(h("div",{class:"card"},[
+    h("span",{class:"t",text:"4. 担当（来た人にチェック）"}),grid,
+    h("div",{style:"margin-top:10px"},[h("label",{class:"t",for:"f-other",text:"ほかの人（任意）"}),other]),
+    h("div",{class:"row",style:"margin-top:12px"},[
+      h("div",null,[h("label",{class:"t",for:"f-leader",text:"責任者"}),leaderSel]),
+      h("div",null,[h("label",{class:"t",for:"f-count",text:"作業人員（名）"}),countInp])])]));
+
+  var work=h("textarea",{id:"f-work",placeholder:"物件を選ぶと、前回と同じ内容が入ります"});work.value=form.work;
+  work.addEventListener("input",function(){form.work=work.value});
+  v.appendChild(h("div",{class:"card"},[
+    h("label",{class:"t",for:"f-work",text:"5. 作業内容"}),
+    h("p",{class:"hint",text:p?(form.prevNote||""):"物件を選ぶと表示されます。"}),work]));
+
+  var notes=h("textarea",{id:"f-notes",class:"short",placeholder:"例：物置前にタイヤの放置あり（なければ空のままでOK）"});notes.value=form.notes;
+  notes.addEventListener("input",function(){form.notes=notes.value});
+  v.appendChild(h("div",{class:"card"},[h("label",{class:"t",for:"f-notes",text:"6. 特記事項（あれば）"}),notes]));
+
+  var file=h("input",{type:"file",id:"f-file",accept:"image/*,video/*",multiple:true,class:"hidden"});
+  file.addEventListener("change",function(){addPhotos(file.files);file.value=""});
+  var g2=h("div",{class:"photos",id:"photoGrid"});
+  v.appendChild(h("div",{class:"card"},[
+    h("span",{class:"t",id:"photoTitle"}),
+    h("p",{class:"hint",text:"清掃が終わった後（きれいになった後）の写真を入れてください。選んだ順に報告書へ入ります。1ページ6枚です。"}),
+    file,h("button",{type:"button",class:"btn ghost",onclick:function(){file.click()},text:"＋ 写真を選ぶ"}),g2]));
+  drawPhotos();
+
+  var go=h("button",{type:"button",class:"btn big",id:"go",text:busy?"送っています…":"報告書を作ってもらう",onclick:submit});go.disabled=busy||!loaded;
+  v.appendChild(go);
+  v.appendChild(h("p",{class:"hint",style:"text-align:center;margin-top:10px",text:"送ると、次の平日の朝までにClaudeが報告書（PDF）を作り、共有ドライブに保存します。"}));
+}
+
+/* ===== 写真：小さくしてアップロード（CKタスクと同じ保存先） ===== */
+function drawPhotos(){
+  var g=document.getElementById("photoGrid"),t=document.getElementById("photoTitle");
+  if(t)t.textContent="7. 写真（"+photos.length+"枚）";
+  if(!g)return;g.textContent="";
+  photos.forEach(function(ph,i){
+    var d=h("div",{class:"ph"+(ph.state==="done"?" done":"")+(ph.state==="fail"?" fail":"")},[
+      ph.isVideo?h("div",{style:"display:flex;align-items:center;justify-content:center;height:100%;font-size:28px",text:"🎬"}):h("img",{src:ph.url,alt:"写真"+(i+1)}),
+      h("span",{class:"n",text:String(i+1)}),
+      h("button",{type:"button",class:"x","aria-label":"この写真をはずす",text:"×",onclick:function(){if(busy)return;if(ph.url)URL.revokeObjectURL(ph.url);photos.splice(i,1);drawPhotos()}}),
+      h("div",{class:"bar"},[h("i")])]);
+    g.appendChild(d);
+  });
+}
+function addPhotos(files){
+  var list=Array.prototype.slice.call(files||[]),chain=Promise.resolve();
+  setMsg("info","写真を小さくしています…");
+  list.forEach(function(f){
+    chain=chain.then(function(){return prep(f).then(function(r){photos.push(r)}).catch(function(){setMsg("err","「"+f.name+"」は読み込めませんでした。")})});
+  });
+  chain.then(function(){if(msgState&&msgState.kind==="info")setMsg(null,null);drawPhotos()});
+}
+function prep(f){
+  var name=f.name||"photo.jpg",isVideo=(f.type||"").indexOf("video/")===0;
+  if(isVideo){
+    if(f.size>30*1024*1024)return Promise.reject(new Error("big"));
+    return Promise.resolve({blob:f,type:f.type||"video/mp4",name:name,isVideo:true,state:"new"});
+  }
+  return createImageBitmap(f,{imageOrientation:"from-image"}).then(function(bmp){
+    var sc=Math.min(1,1280/Math.max(bmp.width,bmp.height));
+    var c=document.createElement("canvas");c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);
+    c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+    return new Promise(function(res,rej){c.toBlob(function(b){b?res({blob:b,type:"image/jpeg",name:name.replace(/\.[^.]+$/,"")+".jpg",url:URL.createObjectURL(b),state:"new"}):rej()},"image/jpeg",0.75)});
+  });
+}
+function toDataUrl(b){return new Promise(function(ok,ng){var r=new FileReader();r.onload=function(){ok(r.result)};r.onerror=ng;r.readAsDataURL(b)})}
+function uploadOne(ph){
+  if(ph.state==="done")return Promise.resolve(ph.att);
+  return toDataUrl(ph.blob).then(function(d){
+    var n=0;
+    function go(){return api("apiUpload",d,ph.name,ph.type).catch(function(e){n++;if(n>=3)throw e;return new Promise(function(ok){setTimeout(ok,1500*n)}).then(go)})}
+    return go();
+  }).then(function(r){ph.att={id:r.id,name:ph.name,type:ph.type,kind:"report",at:Date.now(),by:ME||""};ph.state="done";return ph.att});
+}
+
+/* ===== 送信：CKタスクに「清掃報告書 作成依頼」つきのタスクとして登録 ===== */
+function submit(){
+  if(busy||!loaded)return;
+  var p=propInfo();
+  if(!p)return setMsg("err","物件を選んでください。");
+  if(!form.date)return setMsg("err","清掃日を入れてください。");
+  if(!form.staff.length&&!form.other.trim())return setMsg("err","担当の人にチェックしてください。");
+  if(!form.work.trim())return setMsg("err","作業内容が空です。");
+  if(!photos.length)return setMsg("err","写真を1枚以上入れてください。");
+  var count=parseInt(form.count,10);if(!(count>0))count=form.staff.length+otherN();
+  function otherN(){return form.other.split(/[、,，\s]+/).filter(Boolean).length}
+  busy=true;setMsg("info","写真を送っています（0/"+photos.length+"）…");viewNew();
+  var done=0,next=0,total=photos.length,failed=0;
+  function bump(){setMsg("info","写真を送っています（"+done+"/"+total+"）…");drawPhotos()}
+  function worker(){
+    if(next>=total)return Promise.resolve();
+    var ph=photos[next++];
+    return uploadOne(ph).then(function(){done++;bump()},function(){ph.state="fail";failed++;bump()}).then(worker);
+  }
+  Promise.all([worker(),worker(),worker()]).then(function(){
+    if(failed){busy=false;setMsg("err","写真が"+failed+"枚送れませんでした（赤い枠）。電波のよい所でもう一度「報告書を作ってもらう」を押してください。送れた写真は、もう一度送りません。");viewNew();return}
+    var d=form.date.split("-"),dateTxt=d[0]+"/"+parseInt(d[1],10)+"/"+parseInt(d[2],10);
+    var leader=form.leader||form.staff[0]||"";
+    var ordered=form.staff.slice();if(leader){ordered=[leader].concat(ordered.filter(function(n){return n!==leader}))}
+    var now=Date.now();
+    var memo=form.month.replace("-","年")+"月分の定期清掃報告書（清掃報告書アプリから依頼）";
+    var report={staff:String(count),work:form.work.trim(),notes:form.notes.trim(),remarks:"",req:"依頼中",reqAt:now,reqBy:ME||leader,
+      month:form.month,leader:leader,staffNames:form.staff.slice(),otherStaff:form.other.trim(),address:p.a||"",source:"seisou-app",dk:"締切日",links:[],doneAt:todayStr()};
+    var body={title:p.n+"定期清掃"+dateTxt,status:"完了",due:form.date,category:"管理",priority:"",property:p.n,client:"",
+      assignees:ordered,memo:memo,attachments:photos.map(function(x){return x.att}),report:report};
+    setMsg("info","依頼を登録しています…");
+    return api("apiSaveTask",body).then(function(s){
+      photos.forEach(function(ph){if(ph.url)URL.revokeObjectURL(ph.url)});
+      photos=[];var keepProp=form.prop;form=newForm();busy=false;
+      if(s&&s.tasks)tasks=s.tasks;
+      setMsg("ok","送りました。報告書ができたら「依頼の状況」に「作成済」と出ます。");
+      viewNew();
+    });
+  }).catch(function(e){
+    busy=false;var m=String(e&&e.message||e);
+    setMsg("err",m.indexOf("NOT_MEMBER")>=0?"このアカウントはメンバーに登録されていません。吉田さんに連絡してください。":"登録できませんでした。写真は送れているので、もう一度ボタンを押してください。（"+m.slice(0,60)+"）");
+    viewNew();
+  });
+}
+
+/* ===== 画面：依頼の状況 ===== */
+function viewList(){
+  var v=document.getElementById("view");v.textContent="";
+  var list=tasks.filter(function(t){var r=t.report||{};return r.source==="seisou-app"||(r.req&&/定期清掃/.test(t.title||""))});
+  list.sort(function(a,b){return ((b.report||{}).reqAt||b.updatedAt||0)-((a.report||{}).reqAt||a.updatedAt||0)});
+  list=list.slice(0,30);
+  if(!list.length){v.appendChild(h("div",{class:"empty",text:loaded?"まだ依頼はありません。":"読み込み中…"}));return}
+  list.forEach(function(t){
+    var r=t.report||{},ok=r.req==="作成済",n=(t.attachments||[]).filter(function(a){return a.kind==="report"}).length;
+    v.appendChild(h("div",{class:"card req"},[
+      h("div",{class:"top"},[h("div",{class:"name",text:t.title||""}),h("span",{class:"pill "+(ok?"done":"wait"),text:ok?"作成済":(r.req==="依頼中"?"作成待ち":"未依頼")})]),
+      h("div",{class:"meta",text:(t.assignees||[]).join("・")+(r.otherStaff?"・"+r.otherStaff:"")+"　写真"+n+"枚"}),
+      ok&&r.pdf?h("div",{class:"meta",text:"保存：共有ドライブ CK業務 > 01_物件・定期清掃 > 清掃報告書　"+r.pdf}):null,
+      r.notes?h("div",{class:"meta",text:"特記："+r.notes}):null]));
+  });
+}
+
+/* ===== 起動 ===== */
+function render(){
+  Array.prototype.forEach.call(document.querySelectorAll("#tabs button"),function(b){b.setAttribute("aria-selected",String(b.dataset.tab===tab))});
+  if(tab==="new")viewNew();else viewList();
+}
+document.getElementById("tabs").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b||busy)return;tab=b.dataset.tab;if(!busy)setMsg(null,null);render();
+});
+(function boot(){
+  render();
+  (async function(){
+    if(!getPin())await askPin("");
+    for(;;){
+      try{
+        var s=await api("apiLoad");
+        if(!ME&&s.me&&s.me.name){ME=s.me.name;try{localStorage.setItem("ckme",ME)}catch(_){}}
+        tasks=s.tasks||[];loaded=true;
+        if(tab==="new"&&!busy){var g=document.getElementById("go");if(g)g.disabled=false}else if(tab==="list")viewList();
+        break;
+      }catch(err){
+        var em=String(err&&err.message||err);
+        if(em.indexOf("BAD_PIN")>=0){setPin("");await askPin("暗証番号がちがいます。もう一度入れてください");continue}
+        if(em.indexOf("LOCKED")>=0){setMsg("err","暗証番号のまちがいが続いたので、10分間ロックしています。少し待ってから開き直してください。");return}
+        setMsg("err",em.indexOf("NOT_MEMBER")>=0?"このアカウントはメンバーに登録されていません。吉田さんに連絡してください。":"読み込めませんでした（"+em.slice(0,80)+"）。ページを開き直してください。");return;
+      }
+    }
+    setInterval(function(){
+      if(document.visibilityState!=="visible"||busy)return;
+      api("apiLoad").then(function(s){tasks=s.tasks||tasks;if(tab==="list")viewList()}).catch(function(){});
+    },30000);
+  })();
+})();
+})();
+</script>
+</body>
+</html>
