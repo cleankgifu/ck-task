@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="apple-mobile-web-app-title" content="清掃報告書">
+<meta name="apple-mobile-web-app-title" content="定期清掃作成">
 <meta name="theme-color" content="#0d6b5e">
-<title>定期清掃報告書</title>
+<title>定期清掃作成アプリ</title>
 <style>
 /* 一画面で上から順に入れるフォーム。大きい文字・大きいボタン。CKタスクと同じ暗証番号で開く */
 :root{--bg:#f3f6f5;--card:#fff;--ink:#1d2a2c;--sub:#5b6b6e;--line:#d3dcda;--accent:#0d6b5e;--accent-ink:#fff;--accent-soft:#dff0ec;--warn:#a35a00;--warn-soft:#fdeed6;--ok:#1b7a3d;--ok-soft:#dcf2e3;--err:#b3261e;
@@ -62,13 +62,30 @@ textarea.short{min-height:90px}
 .pin{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}
 .pin form{background:var(--card);border-radius:16px;padding:22px;max-width:340px;width:100%;display:flex;flex-direction:column;gap:12px}
 .pin input{font-size:1.5rem;padding:10px;letter-spacing:.3em;text-align:center}
+
+/* カー君・かわいい見た目 */
+:root{--kk-body:#a5a4a5;--kk-beak:#a5a4a5;--kk-leg:#a5a4a5;--kk-line:#ffffff;--kk-acc:#4a7fb5}
+.kksvg{display:block;width:100%;height:100%;overflow:visible}
+.hd{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,var(--accent-soft),var(--card));border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin-top:calc(10px + env(safe-area-inset-top))}
+.hd{padding-top:12px}
+.hdt{flex:1;min-width:0}
+.kk-buddy{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;padding:0;cursor:pointer;font:inherit;color:inherit}
+.kk-buddy .kk{width:76px;height:70px;display:block;animation:kkb 2.4s ease-in-out infinite}
+@keyframes kkb{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-4px) rotate(3deg)}}
+.kk-say{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:3px 8px;font-size:12px;font-weight:700;max-width:9em;text-align:center;line-height:1.35}
+.card{border-radius:18px;box-shadow:0 2px 0 var(--line)}
+nav button{border-radius:999px;font-size:16px}
+.t::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:7px;vertical-align:middle}
+.done-kk{width:96px;height:90px;margin:0 auto 6px}
+@media (prefers-reduced-motion:reduce){.kk-buddy .kk{animation:none}}
 </style>
 </head>
 <body>
 <main>
-  <header>
-    <h1>定期清掃報告書</h1>
-    <p>株式会社クリーンK　写真を入れて送ると、報告書をClaudeが作ります（CKタスクと同じ暗証番号）</p>
+  <header class="hd">
+    <div class="hdt"><h1>定期清掃作成アプリ</h1>
+    <p>株式会社クリーンK　写真を入れて送ると、報告書をClaudeが作ります（CKタスクと同じ暗証番号）</p></div>
+    <button type="button" class="kk-buddy" id="kkBuddy" aria-label="カー君"><span class="kk-say" id="kkSay">今日もよろしくカー！</span><span class="kk" data-pose="wave"></span></button>
   </header>
   <nav id="tabs" role="tablist">
     <button type="button" role="tab" data-tab="new" aria-selected="true">報告書を作る</button>
@@ -79,6 +96,12 @@ textarea.short{min-height:90px}
 </main>
 
 <script>
+const KK={"run": "<g><path d=\"M200,285 L250,330 L285,322\" fill=\"none\" style=\"stroke:var(--kk-leg)\" stroke-width=\"20\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M200,285 L250,330 L285,322\" fill=\"none\" style=\"stroke:var(--kk-line)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M165,275 L120,318 L88,306\" fill=\"none\" style=\"stroke:var(--kk-leg)\" stroke-width=\"20\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M165,275 L120,318 L88,306\" fill=\"none\" style=\"stroke:var(--kk-line)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><g transform=\"rotate(12,180,200)\"><path d=\"M222,52 C215,100 160,112 115,126 C75,140 45,160 36,172 L8,228 C35,245 70,246 96,238 C125,282 168,302 212,300 C262,298 292,258 292,205 L288,108 Z\" style=\"fill:var(--kk-body)\"/><circle cx=\"262\" cy=\"70\" r=\"60\" style=\"fill:var(--kk-body)\"/><path d=\"M298,52 C330,58 352,74 362,96 C340,100 315,100 296,98 Z\" style=\"fill:var(--kk-beak);stroke:var(--kk-line)\"  stroke-width=\"6\" stroke-linejoin=\"round\"/><path d=\"M302,82 L346,86\" style=\"stroke:var(--kk-line)\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M240,62 Q254,74 270,64\" fill=\"none\" style=\"stroke:var(--kk-line)\" stroke-width=\"8\" stroke-linecap=\"round\"/><path d=\"M30,214 L92,214\" style=\"stroke:var(--kk-line)\" stroke-width=\"5\" stroke-linecap=\"round\"/></g><g transform=\"translate(175,160) rotate(20) scale(1.0)\"><path d=\"M0,-20 C-40,-32 -95,-26 -130,-6 L-112,4 L-126,15 L-100,20 L-112,30 C-70,36 -25,28 0,20 Z\" style=\"fill:var(--kk-body);stroke:var(--kk-line)\"  stroke-width=\"6\" stroke-linejoin=\"round\"/></g></g>", "wave": "<g><g transform=\"translate(160,140) rotate(62) scale(1.05)\"><path d=\"M0,-20 C-40,-32 -95,-26 -130,-6 L-112,4 L-126,15 L-100,20 L-112,30 C-70,36 -25,28 0,20 Z\" style=\"fill:var(--kk-body);stroke:var(--kk-line)\"  stroke-width=\"6\" stroke-linejoin=\"round\"/></g><path d=\"M150,275 L98,328 L70,330\" fill=\"none\" style=\"stroke:var(--kk-leg)\" stroke-width=\"20\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M150,275 L98,328 L70,330\" fill=\"none\" style=\"stroke:var(--kk-line)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M205,292 L228,340 L262,340\" fill=\"none\" style=\"stroke:var(--kk-leg)\" stroke-width=\"20\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M205,292 L228,340 L262,340\" fill=\"none\" style=\"stroke:var(--kk-line)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><g transform=\"rotate(0,180,200)\"><path d=\"M222,52 C215,100 160,112 115,126 C75,140 45,160 36,172 L8,228 C35,245 70,246 96,238 C125,282 168,302 212,300 C262,298 292,258 292,205 L288,108 Z\" style=\"fill:var(--kk-body)\"/><circle cx=\"262\" cy=\"70\" r=\"60\" style=\"fill:var(--kk-body)\"/><path d=\"M298,52 C330,58 352,74 362,96 C340,100 315,100 296,98 Z\" style=\"fill:var(--kk-beak);stroke:var(--kk-line)\"  stroke-width=\"6\" stroke-linejoin=\"round\"/><path d=\"M302,82 L346,86\" style=\"stroke:var(--kk-line)\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M240,62 Q254,74 270,64\" fill=\"none\" style=\"stroke:var(--kk-line)\" stroke-width=\"8\" stroke-linecap=\"round\"/><path d=\"M30,214 L92,214\" style=\"stroke:var(--kk-line)\" stroke-width=\"5\" stroke-linecap=\"round\"/></g></g>", "tool": "<g><path d=\"M155,278 L120,330 L92,332\" fill=\"none\" style=\"stroke:var(--kk-leg)\" stroke-width=\"20\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M155,278 L120,330 L92,332\" fill=\"none\" style=\"stroke:var(--kk-line)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M205,292 L222,338 L255,342\" fill=\"none\" style=\"stroke:var(--kk-leg)\" stroke-width=\"20\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M205,292 L222,338 L255,342\" fill=\"none\" style=\"stroke:var(--kk-line)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><g transform=\"rotate(-6,180,200)\"><path d=\"M222,52 C215,100 160,112 115,126 C75,140 45,160 36,172 L8,228 C35,245 70,246 96,238 C125,282 168,302 212,300 C262,298 292,258 292,205 L288,108 Z\" style=\"fill:var(--kk-body)\"/><circle cx=\"262\" cy=\"70\" r=\"60\" style=\"fill:var(--kk-body)\"/><path d=\"M298,52 C330,58 352,74 362,96 C340,100 315,100 296,98 Z\" style=\"fill:var(--kk-beak);stroke:var(--kk-line)\"  stroke-width=\"6\" stroke-linejoin=\"round\"/><path d=\"M302,82 L346,86\" style=\"stroke:var(--kk-line)\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M240,62 Q254,74 270,64\" fill=\"none\" style=\"stroke:var(--kk-line)\" stroke-width=\"8\" stroke-linecap=\"round\"/><path d=\"M30,214 L92,214\" style=\"stroke:var(--kk-line)\" stroke-width=\"5\" stroke-linecap=\"round\"/></g><g transform=\"translate(335,215) rotate(-30) scale(1.45)\"><rect x=\"-10\" y=\"-70\" width=\"20\" height=\"120\" rx=\"10\" style=\"fill:var(--kk-acc);stroke:var(--kk-line)\"  stroke-width=\"5\"/><path d=\"M-30,-95 A32,32 0 1 0 30,-95 L14,-95 L14,-78 L-14,-78 L-14,-95 Z\" style=\"fill:var(--kk-acc);stroke:var(--kk-line)\"  stroke-width=\"5\" stroke-linejoin=\"round\"/></g><g transform=\"translate(215,180) rotate(195) scale(0.95)\"><path d=\"M0,-20 C-40,-32 -95,-26 -130,-6 L-112,4 L-126,15 L-100,20 L-112,30 C-70,36 -25,28 0,20 Z\" style=\"fill:var(--kk-body);stroke:var(--kk-line)\"  stroke-width=\"6\" stroke-linejoin=\"round\"/></g></g>"};
+function kk(pose){return `<svg class="kksvg" viewBox="-15 -10 400 365" aria-hidden="true">${KK[pose]||KK.wave}</svg>`}
+function paintKK(){document.querySelectorAll(".kk[data-pose]").forEach(e=>{if(!e.firstChild)e.innerHTML=kk(e.dataset.pose)})}
+var KKS=["今日もよろしくカー！","写真をえらんでね","おつかれさまカー","きれいにしたカー！"],kkI=0;
+document.addEventListener("DOMContentLoaded",function(){paintKK();var b=document.getElementById("kkBuddy");if(b)b.addEventListener("click",function(){kkI=(kkI+1)%KKS.length;document.getElementById("kkSay").textContent=KKS[kkI]})});
+
 (function(){
 "use strict";
 /* ===== 物件リスト（直接契約で定期清掃をしている物件）。足すときはここに1行ふやす ===== */
