@@ -1,4 +1,4 @@
-// 定期清掃作成アプリ：いつも最新の画面を取りに行く（つながらないときだけ前の画面）
+// 定期清掃報告書作成アプリ：いつも最新の画面を取りに行く（つながらないときだけ前の画面）
 var C="seisou-v1";
 self.addEventListener("install",function(){self.skipWaiting()});
 self.addEventListener("activate",function(e){e.waitUntil(self.clients.claim())});
